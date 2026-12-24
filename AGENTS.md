@@ -26,7 +26,7 @@ This guide adds package-specific rules to the host repository guide. Consumer us
 - When an active callback wait is abandoned by an ancestor region exit, complete its outstanding inner activities rather than leaving them dangling. Task waits instead delay the exit until the task completes.
 - Every observable step goes through `StateInternal.Trace` / `Statechart.Emit`. `LogsEnabled` formats those traces; do not add separate `Debug.Log` paths. With no `Traced` subscriber and logs off, nothing is formatted.
 - The runtime's only debugger hook is the Editor-only `Statechart.Created` event. `StatechartRegistry` and `StatechartExport` live in the Editor assembly; the registry holds charts weakly, records history as ids and text, and drops a chart on its `Disposed` trace.
-- Validation runs only under `UNITY_EDITOR || DEBUG`. Do not treat release-build absence of validation as a supported malformed graph.
+- Initial-state guards run in every build. The broader graph validation runs under `UNITY_EDITOR || DEBUG`. Do not treat release-build absence of broader validation as a supported malformed graph.
 
 ## Change placement
 
@@ -49,7 +49,7 @@ This guide adds package-specific rules to the host repository guide. Consumer us
 ## Verification and documentation
 
 - Test lifecycle, run-to-completion ordering, transition target validation, nested/split completion, leave depth, waiting/event ordering, and trace order when those areas change.
-- Validation tests must run with Editor or DEBUG behavior enabled and must not imply equivalent release-build enforcement.
+- Run the initial-state guard tests in EditMode. Tests for the broader graph validation must run with Editor or DEBUG behavior enabled.
 - Debugger and sample changes need a fresh Play-mode capture with the sample running and the affected view visible; green tests do not prove the views.
 - Prefer the local UniTask package source under `Library/PackageCache/` for external API questions.
 - Update `README.md` for public statechart semantics and this guide only for durable invariants or test conventions.
