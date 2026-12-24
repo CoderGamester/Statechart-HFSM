@@ -466,6 +466,24 @@ namespace GameLoversEditor.StatechartMachine.Tests
 		}
 
 		[Test]
+		// ADMIT: SplitState.Split must reject a Nest child with no initial state during setup.
+		// RCR: SplitState.cs Split — omit the `factory.InitialState == null` guard → RED (no exception). 2026-12-24
+		public void NestedState_ChildWithoutInitial_ThrowsDuringConstruction()
+		{
+			var exception = Assert.Throws<InvalidOperationException>(() => new Statechart(factory =>
+			{
+				var nest = factory.Nest("OuterNest");
+				var final = SetupSimpleFlow(factory, nest);
+
+				nest.Nest(child => child.State("Child")).Target(final);
+			}));
+
+			StringAssert.Contains("OuterNest", exception.Message);
+			Assert.That(exception.Message, Does.Contain("region 0").IgnoreCase);
+			Assert.That(exception.Message, Does.Contain("initial state").IgnoreCase);
+		}
+
+		[Test]
 		// ADMIT: SplitState.OnValidate rejects a nest whose completion transition targets the nest itself, which
 		// would re-enter the region forever.
 		// RCR: SplitState.cs OnValidate — change `if (_transition.TargetState?.Id == Id)` to `if (false)` → RED (no

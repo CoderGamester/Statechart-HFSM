@@ -186,6 +186,10 @@ namespace GameLovers.StatechartMachine.Internal
 				var factory = new StateFactory(this, _regions.Count, _stateFactory.RegionLayer + 1, _stateFactory.Data);
 				
 				stateData.Setup(factory);
+				if (factory.InitialState == null)
+				{
+					throw new InvalidOperationException($"State {Name}, region {_regions.Count}, is missing its initial state.");
+				}
 				
 				_regions.Add(factory);
 				_innerStatesData.Add(new InnerStateData

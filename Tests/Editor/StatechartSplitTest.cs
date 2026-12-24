@@ -636,6 +636,24 @@ namespace GameLoversEditor.StatechartMachine.Tests
 		}
 
 		[Test]
+		// ADMIT: SplitState.Split must reject the second Split child with no initial state during setup.
+		// RCR: SplitState.cs Split — omit the `factory.InitialState == null` guard → RED (no exception). 2026-12-24
+		public void SplitState_SecondChildWithoutInitial_ThrowsDuringConstruction()
+		{
+			var exception = Assert.Throws<InvalidOperationException>(() => new Statechart(factory =>
+			{
+				var split = factory.Split("OuterSplit");
+				var final = SetupSimpleFlow(factory, split);
+
+				split.Split(SetupNestedFlow, _ => { }).Target(final);
+			}));
+
+			StringAssert.Contains("OuterSplit", exception.Message);
+			Assert.That(exception.Message, Does.Contain("region 1").IgnoreCase);
+			Assert.That(exception.Message, Does.Contain("initial state").IgnoreCase);
+		}
+
+		[Test]
 		// ADMIT: SplitState.OnValidate must reject a split whose completion transition targets the split
 		// itself, which would loop forever at runtime.
 		// RCR: SplitState.cs OnValidate — `if (_transition.TargetState?.Id == Id)` to `if (false)` → RED
