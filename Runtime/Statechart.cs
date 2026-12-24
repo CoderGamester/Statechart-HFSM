@@ -160,6 +160,8 @@ namespace GameLovers.StatechartMachine
 			{
 				_stateFactory.States[i].Validate();
 			}
+
+			ValidateAutomaticCycles(_stateFactory, new HashSet<uint>(), new List<IStateNode>());
 #endif
 #if UNITY_EDITOR
 			Created?.Invoke(this);
@@ -323,6 +325,49 @@ namespace GameLovers.StatechartMachine
 
 			return false;
 		}
+
+#if UNITY_EDITOR || DEBUG
+		private static void ValidateAutomaticCycles(IRegionNode region, HashSet<uint> visited, List<IStateNode> path)
+		{
+			foreach (var state in region.States)
+			{
+				var current = state;
+
+				while (current != null && visited.Add(current.Id))
+				{
+					path.Add(current);
+					var edges = current.Transitions;
+					current = edges.Count == 1 && edges[0].Kind == TransitionKind.Automatic ? edges[0].Target : null;
+				}
+
+				if (current != null)
+				{
+					var cycleStart = path.FindIndex(node => node.Id == current.Id);
+
+					if (cycleStart >= 0)
+					{
+						var cycle = new List<string>();
+
+						for (var i = cycleStart; i < path.Count; i++)
+						{
+							cycle.Add(path[i].Path);
+						}
+
+						cycle.Add(current.Path);
+						throw new InvalidOperationException($"Automatic statechart transition cycle: {string.Join(" -> ", cycle)}. " +
+							"Add a wait or an event-driven transition to break the cycle.");
+					}
+				}
+
+				path.Clear();
+
+				foreach (var child in state.Regions)
+				{
+					ValidateAutomaticCycles(child, visited, path);
+				}
+			}
+		}
+#endif
 
 		private void AbandonPendingWork()
 		{

@@ -24,3 +24,6 @@ One statechart drives a small game loop. Between them, its states use every stat
    Turn either view on or off with its toolbar toggle.
 
 The Activity panel in the game lists the same events and state entries from `IStatechart.Traced`.
+
+In the debugger, **Reset** returns Game Flow to Initial and clears the current wave and player pose.
+Choose **Run** to restart the boot sequence. Waits belonging to the previous run cannot advance the new one.

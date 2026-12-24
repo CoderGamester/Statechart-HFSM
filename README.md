@@ -2,7 +2,7 @@
 
 Hierarchical statecharts for Unity 6 with nested and parallel regions, event transitions, choices, async waits, a live debugger, and a playable sample.
 
-[![Unity](https://img.shields.io/badge/Unity-6000.0%20%7C%206000.3%20%7C%206000.6-blue.svg)](https://unity.com/download)
+[![Unity](https://img.shields.io/badge/Unity-6000.0%20%7C%206000.3%20%7C%206000.7-blue.svg)](https://unity.com/download)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE.md)
 
 ## When to use it
@@ -14,19 +14,19 @@ Use Statechart when a flat FSM cannot express hierarchical behavior, concurrent 
 | Item | Current policy |
 | --- | --- |
 | Minimum Unity version | `6000.0` |
-| Supported streams | `6000.0.x`, `6000.3.x`, `6000.6.x` (LTS) |
-| Statechart Debugger | All supported streams |
+| Compatibility targets | `6000.0.87f1`, `6000.3.31f1`, `6000.7.1f1` |
+| Statechart Debugger | Check the compatibility results for the exact Editor patch |
 | Render pipeline | Pipeline-neutral |
 
 ## Install
 
-Add UniTask explicitly when installing from Git. Use UniTask 2.5.11 or newer: 2.5.10's Editor code does not compile on Unity 6000.6.
+Use the 1.0.1 tag after publication. Add UniTask explicitly when installing from Git. Use UniTask 2.5.11 or newer for Unity 6.7.
 
 ```json
 {
   "dependencies": {
     "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11",
-    "com.gamelovers.statechart": "https://github.com/CoderGamester/Statechart-HFSM.git#1.0.0"
+    "com.gamelovers.statechart": "https://github.com/CoderGamester/Statechart-HFSM.git#1.0.1"
   }
 }
 ```
@@ -102,6 +102,9 @@ stateDiagram-v2
 | Callback exceptions | Enter, exit and transition exceptions are logged with the stack trace of the code that declared the failing state, and the chart keeps going |
 
 The constructor rejects a setup without an initial state in every build. Other setup validation (missing targets, self loops, malformed choices, leave depth) runs only in the Editor and in `DEBUG` builds.
+
+The upcoming release also reports the state paths in cycles made entirely of automatic transitions in those builds.
+Use a wait or an event-driven transition for loops that should pause until further input.
 
 ## Observe a running chart
 
