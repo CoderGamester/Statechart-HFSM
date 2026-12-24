@@ -86,6 +86,43 @@ namespace GameLoversEditor.StatechartMachine.Tests
 			}));
 		}
 
+		[TestCase(false, "A -> B -> A")]
+		[TestCase(true, "Nested/A -> Nested/B -> Nested/A")]
+		// ADMIT: Statechart constructor rejects automatic cycles with the complete root or nested state paths.
+		// RCR: Statechart.cs Statechart — remove the ValidateAutomaticCycles call → RED (neither case throws). 2026-12-23
+		public void AutomaticTransitionCycle_ReportsTheStatePaths(bool nested, string cycle)
+		{
+			var error = Assert.Throws<InvalidOperationException>(() =>
+			{
+				using var chart = new Statechart(factory =>
+				{
+					if (!nested)
+					{
+						SetupAutomaticCycle(factory);
+						return;
+					}
+
+					var stage = factory.Nest("Nested");
+					stage.Nest(SetupAutomaticCycle).Target(factory.Final("End"));
+					factory.Initial("Start").Transition().Target(stage);
+				});
+			});
+
+			StringAssert.Contains(cycle, error.Message);
+			StringAssert.Contains("wait or an event-driven transition", error.Message);
+		}
+
+		private static void SetupAutomaticCycle(IStateFactory factory)
+		{
+			var first = factory.Transition("A");
+			var second = factory.Transition("B");
+
+			factory.Initial("Start").Transition().Target(first);
+			factory.Final("End");
+			first.Transition().Target(second);
+			second.Transition().Target(first);
+		}
+
 		private IFinalState SetupSimpleFlow(IStateFactory factory, IState state)
 		{
 			var initial = factory.Initial("Initial");

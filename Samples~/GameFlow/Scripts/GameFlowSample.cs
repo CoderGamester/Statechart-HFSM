@@ -215,6 +215,15 @@ namespace GameLovers.StatechartMachine.Samples.GameFlow
 
 			switch (trace.Kind)
 			{
+				case StatechartTraceKind.Reset:
+					_wave = 0;
+					_won = false;
+					_player.EnableInClassList("gf-player--airborne", false);
+					_player.EnableInClassList("gf-player--down", false);
+					_waves.text = "";
+					Show("Initial", "Run the chart to restart");
+					line = "Reset: returned to Initial";
+					break;
 				case StatechartTraceKind.EventTriggered:
 					line = $"Event: {trace.Event.Name}";
 					break;

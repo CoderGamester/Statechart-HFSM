@@ -4,7 +4,7 @@ This guide adds package-specific rules to the host repository guide. Consumer us
 
 ## Scope
 
-- Package: `com.gamelovers.statechart`; minimum Unity version and dependencies are authoritative in `package.json`. Supported streams are 6000.0, 6000.3 and 6000.6.
+- Package: `com.gamelovers.statechart`; the Unity minimum and dependencies are in `package.json` and the reference Editors are listed in `README.md`.
 - `GameLovers.Statechart` (runtime) implements hierarchical statecharts with nested and parallel regions, events, choices, callback waits, Task/UniTask waits, and the read-only topology, active-state and trace API.
 - `GameLovers.Statechart.Editor` holds the Statechart Debugger.
 - `Samples~/GameFlow` is the single package sample. This package is render-pipeline-neutral.
