@@ -242,19 +242,19 @@ namespace GameLovers.StatechartMachine.Internal
 
 			for (var i = 0; i < _innerStatesData.Count; i++)
 			{
-				var currenState = _innerStatesData[i].CurrenState;
+				var currentState = _innerStatesData[i].CurrenState;
 
-				if(currenState is WaitState waitState)
+				if(currentState is WaitState waitState)
 				{
 					waitState.ForceComplete();
 				}
-				else if(currenState is TaskWaitState taskState && !taskState.Completed)
+				else if(currentState is TaskWaitState taskState && !taskState.Completed)
 				{
 					_isPaused = true;
 
 					taskState.EnqueuEvent(statechartEvent);
 				}
-				else if(currenState is SplitState splitState)
+				else if(currentState is SplitState splitState)
 				{
 					_isPaused = _isPaused || splitState.DelayForceComplete(statechartEvent);
 				}
@@ -270,13 +270,13 @@ namespace GameLovers.StatechartMachine.Internal
 		{
 			for (var i = 0; i < _innerStatesData.Count; i++)
 			{
-				var currenState = _innerStatesData[i].CurrenState;
+				var currentState = _innerStatesData[i].CurrenState;
 
-				if (currenState is TaskWaitState taskState && !taskState.Completed)
+				if (currentState is TaskWaitState taskState && !taskState.Completed)
 				{
 					return false;
 				}
-				else if (currenState is SplitState splitState && !splitState.IsAllCompleted())
+				else if (currentState is SplitState splitState && !splitState.IsAllCompleted())
 				{
 					return false;
 				}
