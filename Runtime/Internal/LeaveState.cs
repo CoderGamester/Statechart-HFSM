@@ -34,7 +34,6 @@ namespace GameLovers.StatechartMachine.Internal
 		/// <inheritdoc />
 		public override void Exit()
 		{
-			// Do nothing on the final state
 		}
 
 		/// <inheritdoc />

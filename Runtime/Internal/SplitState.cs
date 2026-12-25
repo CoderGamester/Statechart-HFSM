@@ -226,7 +226,6 @@ namespace GameLovers.StatechartMachine.Internal
 					return transition;
 				}
 
-				// Delay the completion of this state while some tasks are running
 				return !isUnpausing && DelayForceComplete(statechartEvent) ? null : transition;
 			}
 
@@ -234,12 +233,8 @@ namespace GameLovers.StatechartMachine.Internal
 		}
 
 		/// <summary>
-		/// This call allows to delay the comletion of this state for when any awatable tasks block it's completiong.
-		/// In the meantime will forcely complete any <see cref="WaitState"/> or queue <see cref="IStatechartEvent"/>
-		/// for any <see cref="TaskWaitState"/> are running to be completed.
-		/// It will pause this state until all the tasks are completed
-		/// This method takes care of nested states in order to avoid miss connection with it's setup.
-		/// Returns true if the state is paused for the completion of inner <see cref="TaskWaitState"/>
+		/// Forces active waits to complete and queues the event in unfinished task waits.
+		/// Returns true if an unfinished task inside this split keeps the transition pending.
 		/// </summary>
 		internal bool DelayForceComplete(IStatechartEvent statechartEvent)
 		{
@@ -324,7 +319,6 @@ namespace GameLovers.StatechartMachine.Internal
 
 			if(leaveState != null)
 			{
-				// Delay the completion of this state while some tasks are running
 				nextTransition = !isUnpausing && DelayForceComplete(null) ? null : leaveState.LeaveTransition;
 			}
 

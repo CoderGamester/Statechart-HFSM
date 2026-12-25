@@ -39,7 +39,7 @@ namespace GameLovers.StatechartMachine.Internal
 		/// <inheritdoc />
 		public override void Enter()
 		{
-			// It needs to create a new activity everytime on to make sure old activities don't override new ones
+			// A new activity ID keeps completions from a previous entry from advancing this wait.
 			_waitingActivity = new WaitActivity(OnActivityComplete);
 			_triggered = false;
 			_token = Chart.CancellationToken;

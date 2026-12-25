@@ -29,13 +29,11 @@ namespace GameLovers.StatechartMachine.Internal
 		/// <inheritdoc />
 		public override void Exit()
 		{
-			// Do nothing on the final state
 		}
 
 		/// <inheritdoc />
 		public override void Validate()
 		{
-			// Do nothing on the final state
 		}
 
 		/// <inheritdoc />
