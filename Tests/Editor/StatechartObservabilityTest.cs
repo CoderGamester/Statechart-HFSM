@@ -1,10 +1,16 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using GameLovers.StatechartMachine;
 using GameLovers.StatechartMachine.Editor;
 using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 // ReSharper disable CheckNamespace
 
@@ -148,6 +154,70 @@ namespace GameLoversEditor.StatechartMachine.Tests
 			statechart.Dispose();
 
 			Assert.IsFalse(StatechartRegistry.GetEntries().Any(entry => entry.TryGetChart(out var c) && c == statechart));
+		}
+
+		[UnityTest]
+		// ADMIT: The debugger can display a selected chart without preventing collection after its owner drops it.
+		// RCR: StatechartDebuggerWindow.cs SelectChart — restore the strong selected chart and view node references
+		// from the baseline → RED (observed chart survived collection while the unobserved chart did not). 2026-12-25
+		public IEnumerator Debugger_SelectedChartWithoutOwner_LetsRegistryDropCollectedChart()
+		{
+			const string activeName = "Observed active state";
+			var chartName = $"Debugger lifetime {Guid.NewGuid():N}";
+			StatechartRegistry.GetEntries();
+			var control = CreateRunningChart(chartName + " unobserved", activeName);
+			var owners = new List<Statechart>(1);
+			var observed = CreateRunningChart(chartName, activeName, owners);
+			var window = ScriptableObject.CreateInstance<StatechartDebuggerWindow>();
+			try
+			{
+				window.Show();
+				var root = window.rootVisualElement;
+				var deadline = EditorApplication.timeSinceStartup + 5d;
+				while (root.Q<Label>(className: "sc-active") == null && EditorApplication.timeSinceStartup < deadline)
+				{
+					yield return null;
+				}
+
+				Assert.AreEqual(chartName, root.Q<ToolbarMenu>(className: "sc-chart-menu")?.text);
+				Assert.AreEqual($"● {activeName}", root.Q<Label>(className: "sc-active")?.text);
+				Assert.AreEqual(activeName, root.Q<VisualElement>(className: "sc-active")?.Q<Label>("name")?.text);
+
+				owners.Clear();
+				for (int collection = 0; collection < 3; collection++)
+				{
+					yield return null;
+					GC.Collect();
+					GC.WaitForPendingFinalizers();
+				}
+
+				Assert.IsFalse(control.IsAlive, "The unobserved chart must be collectable in the same fixture.");
+				Assert.IsFalse(observed.IsAlive, "An open debugger must not retain its last selected chart.");
+				Assert.IsFalse(StatechartRegistry.GetEntries().Any(entry => entry.Name == chartName));
+				StringAssert.DoesNotContain(chartName, root.Q<ToolbarMenu>(className: "sc-chart-menu").text);
+			}
+			finally
+			{
+				window.Close();
+				if (observed.Target is Statechart survivingChart)
+				{
+					survivingChart.Dispose();
+				}
+
+				if (control.Target is Statechart survivingControl)
+				{
+					survivingControl.Dispose();
+				}
+			}
+		}
+
+		[MethodImpl(MethodImplOptions.NoInlining)]
+		private static WeakReference CreateRunningChart(string chartName, string stateName, List<Statechart> owners = null)
+		{
+			var chart = new Statechart(chartName, factory => SetupRegion(factory, stateName));
+			chart.Run();
+			owners?.Add(chart);
+			return new WeakReference(chart);
 		}
 
 		private void SetupNest(IStateFactory factory)

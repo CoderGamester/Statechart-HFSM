@@ -29,19 +29,11 @@ namespace GameLovers.StatechartMachine.Internal
 		/// <inheritdoc />
 		public override void Exit()
 		{
-			// Do nothing on the final state
 		}
 
 		/// <inheritdoc />
 		public override void Validate()
 		{
-			// Do nothing on the final state
-		}
-
-		/// <inheritdoc />
-		protected override ITransitionInternal OnTrigger(IStatechartEvent statechartEvent)
-		{
-			return null;
 		}
 
 		/// <inheritdoc />
@@ -53,6 +45,12 @@ namespace GameLovers.StatechartMachine.Internal
 			}
 
 			_onEnter.Add(action);
+		}
+
+		/// <inheritdoc />
+		protected override ITransitionInternal OnTrigger(IStatechartEvent statechartEvent)
+		{
+			return null;
 		}
 	}
 }

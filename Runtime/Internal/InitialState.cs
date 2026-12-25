@@ -22,7 +22,6 @@ namespace GameLovers.StatechartMachine.Internal
 		/// <inheritdoc />
 		public override void Enter()
 		{
-			// Do nothing on the initial state
 		}
 
 		/// <inheritdoc />

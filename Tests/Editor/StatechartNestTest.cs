@@ -499,8 +499,6 @@ namespace GameLoversEditor.StatechartMachine.Tests
 			}));
 		}
 
-		#region Setups
-
 		private IFinalState SetupSimpleFlow(IStateFactory factory, IState state)
 		{
 			var initial = factory.Initial("Initial");
@@ -534,7 +532,5 @@ namespace GameLoversEditor.StatechartMachine.Tests
 			state.Event(_event1).OnTransition(() => _caller.OnTransitionCall(1)).Target(final);
 			state.OnExit(() => _caller.StateOnExitCall(0));
 		}
-
-		#endregion
 	}
 }

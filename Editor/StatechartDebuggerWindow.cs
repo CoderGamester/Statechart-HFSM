@@ -23,9 +23,9 @@ namespace GameLovers.StatechartMachine.Editor
 		[SerializeField] private bool _showTreeTrace = true;
 
 		private readonly List<IStateNode> _activeStates = new List<IStateNode>();
+		private readonly HashSet<uint> _activeStateIds = new HashSet<uint>();
 
 		private StatechartRegistry.Entry _selected;
-		private IStatechart _selectedChart;
 		private int _renderedVersion = -1;
 		private ToolbarMenu _chartMenu;
 		private Label _statusLabel;
@@ -33,6 +33,8 @@ namespace GameLovers.StatechartMachine.Editor
 		private Label _emptyLabel;
 		private LiveChartView _liveChartView;
 		private TreeTraceView _treeTraceView;
+
+		private IStatechart SelectedChart => _selected != null && _selected.TryGetChart(out var chart) ? chart : null;
 
 		[MenuItem("Tools/GameLovers/Statechart Debugger", priority = 100)]
 		private static void Open()
@@ -61,6 +63,7 @@ namespace GameLovers.StatechartMachine.Editor
 			rootVisualElement.Add(_emptyLabel);
 
 			_body = new VisualElement();
+			_body.style.display = DisplayStyle.None;
 			_body.AddToClassList("sc-body");
 			rootVisualElement.Add(_body);
 
@@ -69,12 +72,13 @@ namespace GameLovers.StatechartMachine.Editor
 			_body.Add(_liveChartView);
 			_body.Add(_treeTraceView);
 
+			_selected = null;
 			StatechartRegistry.Changed += OnRegistryChanged;
 			rootVisualElement.RegisterCallback<DetachFromPanelEvent>(_ => StatechartRegistry.Changed -= OnRegistryChanged);
 			rootVisualElement.schedule.Execute(Refresh).Every(RefreshIntervalMs);
 
 			ApplyViewVisibility();
-			SelectChart(null);
+			OnRegistryChanged(StatechartRegistry.GetEntries());
 		}
 
 		private Toolbar BuildToolbar()
@@ -90,9 +94,9 @@ namespace GameLovers.StatechartMachine.Editor
 			_statusLabel.AddToClassList("sc-status");
 			toolbar.Add(_statusLabel);
 
-			toolbar.Add(new ToolbarButton(() => _selectedChart?.Run()) { text = "Run", tooltip = "Run or resume the chart" });
-			toolbar.Add(new ToolbarButton(() => _selectedChart?.Pause()) { text = "Pause" });
-			toolbar.Add(new ToolbarButton(() => _selectedChart?.Reset()) { text = "Reset", tooltip = "Reset to the initial state" });
+			toolbar.Add(new ToolbarButton(() => SelectedChart?.Run()) { text = "Run", tooltip = "Run or resume the chart" });
+			toolbar.Add(new ToolbarButton(() => SelectedChart?.Pause()) { text = "Pause" });
+			toolbar.Add(new ToolbarButton(() => SelectedChart?.Reset()) { text = "Reset", tooltip = "Reset to the initial state" });
 			toolbar.Add(new ToolbarSpacer { flex = true });
 
 			toolbar.Add(CreateViewToggle("Live chart", _showLiveChart, value => _showLiveChart = value));
@@ -100,11 +104,11 @@ namespace GameLovers.StatechartMachine.Editor
 
 			var copyMenu = new ToolbarMenu { text = "Copy" };
 			copyMenu.menu.AppendAction("Mermaid diagram", _ => Copy(StatechartExport.ToMermaid),
-				_ => _selectedChart != null ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
+				_ => SelectedChart != null ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
 			copyMenu.menu.AppendAction("Active state paths", _ => Copy(StatechartExport.ToActivePaths),
-				_ => _selectedChart != null ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
+				_ => SelectedChart != null ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
 			copyMenu.menu.AppendAction("Trace history", _ => CopyTrace(),
-				_ => _selected != null ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
+				_ => SelectedChart != null ? DropdownMenuAction.Status.Normal : DropdownMenuAction.Status.Disabled);
 			toolbar.Add(copyMenu);
 
 			return toolbar;
@@ -135,7 +139,8 @@ namespace GameLovers.StatechartMachine.Editor
 
 			menu.ClearItems();
 
-			foreach (var entry in StatechartRegistry.GetEntries())
+			var entries = StatechartRegistry.GetEntries();
+			foreach (var entry in entries)
 			{
 				var captured = entry;
 
@@ -143,74 +148,91 @@ namespace GameLovers.StatechartMachine.Editor
 					_ => captured == _selected ? DropdownMenuAction.Status.Checked : DropdownMenuAction.Status.Normal);
 			}
 
-			if (StatechartRegistry.GetEntries().Count == 0)
+			if (entries.Count == 0)
 			{
 				menu.AppendAction("No live statecharts", null, DropdownMenuAction.Status.Disabled);
 			}
 		}
 
-		private void OnRegistryChanged()
+		private void OnRegistryChanged(IReadOnlyList<StatechartRegistry.Entry> entries)
 		{
-			if (_selected == null || !_selected.TryGetChart(out _) || !Contains(StatechartRegistry.GetEntries(), _selected))
+			if (SelectedChart != null && Contains(entries, _selected))
 			{
-				SelectChart(null);
+				return;
+			}
+
+			StatechartRegistry.Entry selection = null;
+			IStatechart chart = null;
+			foreach (var entry in entries)
+			{
+				if (!entry.TryGetChart(out var candidate))
+				{
+					continue;
+				}
+
+				selection = entry;
+				chart = candidate;
+				// Prefer the last selected name so the window survives domain reloads and play mode restarts.
+				if (entry.Name == _selectedChartName)
+				{
+					break;
+				}
+			}
+
+			if (selection != _selected)
+			{
+				SetSelection(selection, chart);
 			}
 		}
 
 		private void SelectChart(StatechartRegistry.Entry entry)
 		{
-			var entries = StatechartRegistry.GetEntries();
-
-			if (entry == null)
+			if (entry.TryGetChart(out var chart) && Contains(StatechartRegistry.GetEntries(), entry))
 			{
-				// Prefer the last selected name so the window survives domain reloads and play mode restarts.
-				foreach (var candidate in entries)
-				{
-					if (candidate.Name == _selectedChartName)
-					{
-						entry = candidate;
-						break;
-					}
-				}
-
-				entry ??= entries.Count > 0 ? entries[entries.Count - 1] : null;
+				SetSelection(entry, chart);
 			}
+		}
 
+		private void SetSelection(StatechartRegistry.Entry entry, IStatechart chart)
+		{
 			_selected = entry;
-			_selectedChart = null;
-			entry?.TryGetChart(out _selectedChart);
 			_selectedChartName = entry?.Name ?? _selectedChartName;
 			_renderedVersion = -1;
 
 			_chartMenu.text = entry?.Name ?? "Select chart";
-			_emptyLabel.style.display = _selectedChart == null ? DisplayStyle.Flex : DisplayStyle.None;
-			_body.style.display = _selectedChart == null ? DisplayStyle.None : DisplayStyle.Flex;
+			_emptyLabel.style.display = chart == null ? DisplayStyle.Flex : DisplayStyle.None;
+			_body.style.display = chart == null ? DisplayStyle.None : DisplayStyle.Flex;
 
-			_liveChartView.SetChart(_selectedChart);
-			_treeTraceView.SetChart(_selectedChart);
-			Refresh();
+			_liveChartView.SetChart(chart);
+			_treeTraceView.SetChart(chart);
+
+			if (chart == null)
+			{
+				_statusLabel.text = string.Empty;
+				_statusLabel.EnableInClassList("sc-status-running", false);
+				return;
+			}
+
+			RefreshChart(chart, entry.History);
 		}
 
 		private void Refresh()
 		{
-			if (_selected != null && !_selected.TryGetChart(out _))
+			var entry = _selected;
+			if (entry != null && entry.TryGetChart(out var chart))
 			{
-				SelectChart(null);
+				RefreshChart(chart, entry.History);
 				return;
 			}
 
-			if (_selectedChart == null)
-			{
-				if (StatechartRegistry.GetEntries().Count > 0)
-				{
-					SelectChart(null);
-				}
+			OnRegistryChanged(StatechartRegistry.GetEntries());
+		}
 
-				return;
-			}
-
-			_statusLabel.text = _selectedChart.IsRunning ? "Running" : "Paused";
-			_statusLabel.EnableInClassList("sc-status-running", _selectedChart.IsRunning);
+		private void RefreshChart(IStatechart chart, IReadOnlyCollection<StatechartTraceRecord> history)
+		{
+			var isRunning = chart.IsRunning;
+			_statusLabel.text = isRunning ? "Running" : "Paused";
+			_statusLabel.EnableInClassList("sc-status-running", isRunning);
 
 			if (_renderedVersion == StatechartRegistry.Version)
 			{
@@ -218,29 +240,44 @@ namespace GameLovers.StatechartMachine.Editor
 			}
 
 			_renderedVersion = StatechartRegistry.Version;
-			_selectedChart.GetActiveStates(_activeStates);
-			_liveChartView.UpdateActive(_activeStates, _selected.History);
-			_treeTraceView.UpdateActive(_activeStates, _selected.History);
+			try
+			{
+				chart.GetActiveStates(_activeStates);
+				foreach (var state in _activeStates)
+				{
+					_activeStateIds.Add(state.Id);
+				}
+
+				_liveChartView.UpdateActive(_activeStateIds, history);
+				_treeTraceView.UpdateActive(_activeStateIds, history);
+			}
+			finally
+			{
+				_activeStates.Clear();
+				_activeStateIds.Clear();
+			}
 		}
 
 		private void Copy(Func<IStatechart, string> export)
 		{
-			if (_selectedChart != null)
+			var chart = SelectedChart;
+			if (chart != null)
 			{
-				EditorGUIUtility.systemCopyBuffer = export(_selectedChart);
+				EditorGUIUtility.systemCopyBuffer = export(chart);
 			}
 		}
 
 		private void CopyTrace()
 		{
-			if (_selected == null)
+			var entry = _selected;
+			if (entry == null || !entry.TryGetChart(out _))
 			{
 				return;
 			}
 
 			var lines = new List<string>();
 
-			foreach (var record in _selected.History)
+			foreach (var record in entry.History)
 			{
 				lines.Add($"#{record.Frame} {record.Message}");
 			}
