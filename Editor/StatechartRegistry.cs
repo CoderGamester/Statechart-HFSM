@@ -48,7 +48,7 @@ namespace GameLovers.StatechartMachine.Editor
 		private static readonly List<Entry> _entries = new List<Entry>();
 
 		/// <summary>Raised on the main thread after a chart is added or removed.</summary>
-		internal static event Action Changed;
+		internal static event Action<IReadOnlyList<Entry>> Changed;
 
 		/// <summary>Increments on every recorded trace of any chart, so views can repaint only on change.</summary>
 		internal static int Version { get; private set; }
@@ -91,7 +91,7 @@ namespace GameLovers.StatechartMachine.Editor
 
 				if (trace.Kind == StatechartTraceKind.Disposed && _entries.Remove(this))
 				{
-					Changed?.Invoke();
+					Changed?.Invoke(_entries);
 				}
 			}
 		}
@@ -109,7 +109,7 @@ namespace GameLovers.StatechartMachine.Editor
 		{
 			if (_entries.RemoveAll(entry => !entry.TryGetChart(out _)) > 0)
 			{
-				Changed?.Invoke();
+				Changed?.Invoke(_entries);
 			}
 
 			return _entries;
@@ -122,7 +122,7 @@ namespace GameLovers.StatechartMachine.Editor
 			chart.Traced += entry.Record;
 			_entries.RemoveAll(e => !e.TryGetChart(out _));
 			_entries.Add(entry);
-			Changed?.Invoke();
+			Changed?.Invoke(_entries);
 		}
 
 		private static void OnPlayModeChanged(PlayModeStateChange change)
@@ -134,7 +134,7 @@ namespace GameLovers.StatechartMachine.Editor
 
 			// Keeps charts from a previous play session out when domain reload is disabled.
 			_entries.Clear();
-			Changed?.Invoke();
+			Changed?.Invoke(_entries);
 		}
 	}
 }

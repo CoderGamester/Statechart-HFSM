@@ -10,7 +10,7 @@ namespace GameLovers.StatechartMachine.Editor
 	/// </summary>
 	internal sealed class TreeTraceView : VisualElement
 	{
-		private readonly Dictionary<IStateNode, Label> _rows = new Dictionary<IStateNode, Label>();
+		private readonly Dictionary<uint, (string Name, Label Label)> _rows = new();
 		private readonly List<StatechartTraceRecord> _records = new List<StatechartTraceRecord>();
 		private readonly ScrollView _tree;
 		private readonly ListView _trace;
@@ -55,14 +55,14 @@ namespace GameLovers.StatechartMachine.Editor
 		}
 
 		/// <summary>Marks <paramref name="active"/> states and shows the latest <paramref name="history"/>.</summary>
-		internal void UpdateActive(List<IStateNode> active, IReadOnlyCollection<StatechartTraceRecord> history)
+		internal void UpdateActive(HashSet<uint> active, IReadOnlyCollection<StatechartTraceRecord> history)
 		{
 			foreach (var pair in _rows)
 			{
 				var isActive = active.Contains(pair.Key);
 
-				pair.Value.text = $"{(isActive ? "●" : "○")} {pair.Key.Name}";
-				pair.Value.EnableInClassList("sc-active", isActive);
+				pair.Value.Label.text = $"{(isActive ? "●" : "○")} {pair.Value.Name}";
+				pair.Value.Label.EnableInClassList("sc-active", isActive);
 			}
 
 			_records.Clear();
@@ -91,7 +91,7 @@ namespace GameLovers.StatechartMachine.Editor
 
 				row.AddToClassList("sc-tree-row");
 				row.style.paddingLeft = region.Depth * 14 + 4;
-				_rows[state] = row;
+				_rows[state.Id] = (state.Name, row);
 				_tree.Add(row);
 
 				foreach (var child in state.Regions)

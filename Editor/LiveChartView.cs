@@ -14,7 +14,7 @@ namespace GameLovers.StatechartMachine.Editor
 	{
 		private const double RecentSeconds = 0.8;
 
-		private readonly Dictionary<IStateNode, VisualElement> _elements = new Dictionary<IStateNode, VisualElement>();
+		private readonly Dictionary<uint, VisualElement> _elements = new Dictionary<uint, VisualElement>();
 		private readonly ScrollView _scroll;
 
 		internal LiveChartView()
@@ -45,7 +45,7 @@ namespace GameLovers.StatechartMachine.Editor
 		}
 
 		/// <summary>Highlights <paramref name="active"/> states and briefly flashes recently entered ones.</summary>
-		internal void UpdateActive(List<IStateNode> active, IReadOnlyCollection<StatechartTraceRecord> history)
+		internal void UpdateActive(HashSet<uint> active, IReadOnlyCollection<StatechartTraceRecord> history)
 		{
 			var recent = new HashSet<uint>();
 			var now = Time.realtimeSinceStartupAsDouble;
@@ -61,7 +61,7 @@ namespace GameLovers.StatechartMachine.Editor
 			foreach (var pair in _elements)
 			{
 				pair.Value.EnableInClassList("sc-active", active.Contains(pair.Key));
-				pair.Value.EnableInClassList("sc-recent", recent.Contains(pair.Key.Id));
+				pair.Value.EnableInClassList("sc-recent", recent.Contains(pair.Key));
 			}
 		}
 
@@ -86,7 +86,7 @@ namespace GameLovers.StatechartMachine.Editor
 
 			box.AddToClassList("sc-state");
 			box.AddToClassList($"sc-kind-{state.Kind.ToString().ToLowerInvariant()}");
-			_elements[state] = box;
+			_elements[state.Id] = box;
 
 			if (state.Kind == StateKind.Initial || state.Kind == StateKind.Final)
 			{
