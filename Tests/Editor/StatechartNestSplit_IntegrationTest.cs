@@ -229,8 +229,6 @@ namespace GameLoversEditor.StatechartMachine.Tests
 			_caller.Received(3).FinalOnEnterCall(0);
 		}
 
-		#region Setups
-
 		private Task TaskWaitAction()
 		{
 			return _taskSource.Task;
@@ -323,7 +321,5 @@ namespace GameLoversEditor.StatechartMachine.Tests
 			waiting.WaitingFor(TaskWaitAction).OnTransition(() => _caller.OnTransitionCall(1)).Target(final);
 			waiting.OnExit(() => _caller.StateOnExitCall(0));
 		}
-
-		#endregion
 	}
 }

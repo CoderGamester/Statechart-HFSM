@@ -69,7 +69,7 @@ namespace GameLovers.StatechartMachine.Internal
 					innerState.NestedFactory.FinalState?.EnterSafely(null);
 				}
 			}
-			
+
 			foreach (var action in _onExit)
 			{
 				action();
@@ -87,40 +87,6 @@ namespace GameLovers.StatechartMachine.Internal
 			}
 #endif
 			OnValidate();
-		}
-
-		/// <summary>
-		/// Fails fast in editor and debug builds when the split declares no inner states.
-		/// </summary>
-		protected void OnValidate()
-		{
-#if UNITY_EDITOR || DEBUG
-			if (_innerStatesData.Count == 0)
-			{
-				throw new InvalidOperationException($"This state {Name} doesn't have the nested setup defined correctly");
-			}
-			
-			for (var i = 0; i < _innerStatesData.Count; i++)
-			{
-				foreach(var state in _innerStatesData[i].NestedFactory.States)
-				{
-					state.Validate();
-				}
-			}
-
-			if (_transition.TargetState?.Id == Id)
-			{
-				throw new InvalidOperationException($"The state {Name} is pointing to itself on transition");
-			}
-
-			foreach (var eventTransition in _events)
-			{
-				if (eventTransition.Value.TargetState?.Id == Id)
-				{
-					throw new InvalidOperationException($"The state {Name} with the event {eventTransition.Key.Name} is pointing to itself on transition");
-				}
-			}
-#endif
 		}
 
 		/// <inheritdoc />
@@ -184,13 +150,13 @@ namespace GameLovers.StatechartMachine.Internal
 			foreach (var stateData in data)
 			{
 				var factory = new StateFactory(this, _regions.Count, _stateFactory.RegionLayer + 1, _stateFactory.Data);
-				
+
 				stateData.Setup(factory);
 				if (factory.InitialState == null)
 				{
 					throw new InvalidOperationException($"State {Name}, region {_regions.Count}, is missing its initial state.");
 				}
-				
+
 				_regions.Add(factory);
 				_innerStatesData.Add(new InnerStateData
 				{
@@ -201,10 +167,97 @@ namespace GameLovers.StatechartMachine.Internal
 					ExecuteFinal = stateData.ExecuteFinal
 				});
 			}
-			
+
 			_transition = CreateTransition(TransitionKind.Completion);
 
 			return _transition;
+		}
+
+		/// <summary>
+		/// Forces active waits to complete and queues the event in unfinished task waits.
+		/// Returns true if an unfinished task inside this split keeps the transition pending.
+		/// </summary>
+		internal bool DelayForceComplete(IStatechartEvent statechartEvent)
+		{
+			_isPaused = false;
+
+			for (var i = 0; i < _innerStatesData.Count; i++)
+			{
+				var currentState = _innerStatesData[i].CurrenState;
+
+				if(currentState is WaitState waitState)
+				{
+					waitState.ForceComplete();
+				}
+				else if(currentState is TaskWaitState taskState && !taskState.Completed)
+				{
+					_isPaused = true;
+
+					taskState.EnqueuEvent(statechartEvent);
+				}
+				else if(currentState is SplitState splitState)
+				{
+					_isPaused = _isPaused || splitState.DelayForceComplete(statechartEvent);
+				}
+			}
+
+			return _isPaused;
+		}
+
+		/// <summary>
+		/// Checks if all inner states on hold are already completed
+		/// </summary>
+		internal bool IsAllCompleted()
+		{
+			for (var i = 0; i < _innerStatesData.Count; i++)
+			{
+				var currentState = _innerStatesData[i].CurrenState;
+
+				if (currentState is TaskWaitState taskState && !taskState.Completed)
+				{
+					return false;
+				}
+				else if (currentState is SplitState splitState && !splitState.IsAllCompleted())
+				{
+					return false;
+				}
+			}
+
+			return true;
+		}
+
+		/// <summary>
+		/// Fails fast in editor and debug builds when the split declares no inner states.
+		/// </summary>
+		protected void OnValidate()
+		{
+#if UNITY_EDITOR || DEBUG
+			if (_innerStatesData.Count == 0)
+			{
+				throw new InvalidOperationException($"This state {Name} doesn't have the nested setup defined correctly");
+			}
+
+			for (var i = 0; i < _innerStatesData.Count; i++)
+			{
+				foreach(var state in _innerStatesData[i].NestedFactory.States)
+				{
+					state.Validate();
+				}
+			}
+
+			if (_transition.TargetState?.Id == Id)
+			{
+				throw new InvalidOperationException($"The state {Name} is pointing to itself on transition");
+			}
+
+			foreach (var eventTransition in _events)
+			{
+				if (eventTransition.Value.TargetState?.Id == Id)
+				{
+					throw new InvalidOperationException($"The state {Name} with the event {eventTransition.Key.Name} is pointing to itself on transition");
+				}
+			}
+#endif
 		}
 
 		/// <inheritdoc />
@@ -226,68 +279,10 @@ namespace GameLovers.StatechartMachine.Internal
 					return transition;
 				}
 
-				// Delay the completion of this state while some tasks are running
 				return !isUnpausing && DelayForceComplete(statechartEvent) ? null : transition;
 			}
 
 			return ProcessInnerStates(statechartEvent, isUnpausing);
-		}
-
-		/// <summary>
-		/// This call allows to delay the comletion of this state for when any awatable tasks block it's completiong.
-		/// In the meantime will forcely complete any <see cref="WaitState"/> or queue <see cref="IStatechartEvent"/>
-		/// for any <see cref="TaskWaitState"/> are running to be completed.
-		/// It will pause this state until all the tasks are completed
-		/// This method takes care of nested states in order to avoid miss connection with it's setup.
-		/// Returns true if the state is paused for the completion of inner <see cref="TaskWaitState"/>
-		/// </summary>
-		internal bool DelayForceComplete(IStatechartEvent statechartEvent)
-		{
-			_isPaused = false;
-
-			for (var i = 0; i < _innerStatesData.Count; i++)
-			{
-				var currenState = _innerStatesData[i].CurrenState;
-
-				if(currenState is WaitState waitState)
-				{
-					waitState.ForceComplete();
-				}
-				else if(currenState is TaskWaitState taskState && !taskState.Completed)
-				{
-					_isPaused = true;
-
-					taskState.EnqueuEvent(statechartEvent);
-				}
-				else if(currenState is SplitState splitState)
-				{
-					_isPaused = _isPaused || splitState.DelayForceComplete(statechartEvent);
-				}
-			}
-
-			return _isPaused;
-		}
-		
-		/// <summary>
-		/// Checks if all inner states on hold are already completed
-		/// </summary>
-		internal bool IsAllCompleted()
-		{
-			for (var i = 0; i < _innerStatesData.Count; i++)
-			{
-				var currenState = _innerStatesData[i].CurrenState;
-
-				if (currenState is TaskWaitState taskState && !taskState.Completed)
-				{
-					return false;
-				}
-				else if (currenState is SplitState splitState && !splitState.IsAllCompleted())
-				{
-					return false;
-				}
-			}
-
-			return true;
 		}
 
 		private ITransitionInternal ProcessInnerStates(IStatechartEvent statechartEvent, bool isUnpausing)
@@ -324,7 +319,6 @@ namespace GameLovers.StatechartMachine.Internal
 
 			if(leaveState != null)
 			{
-				// Delay the completion of this state while some tasks are running
 				nextTransition = !isUnpausing && DelayForceComplete(null) ? null : leaveState.LeaveTransition;
 			}
 

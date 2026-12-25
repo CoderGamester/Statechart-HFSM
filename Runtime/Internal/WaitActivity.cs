@@ -39,7 +39,6 @@ namespace GameLovers.StatechartMachine.Internal
 			Id = ++_idRef;
 		}
 
-		// Public despite the type being internal: WaitState constructs it from outside this file.
 		public WaitActivity(Action<uint> onComplete) : this()
 		{
 			_onComplete = onComplete;
