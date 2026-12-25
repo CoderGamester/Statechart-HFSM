@@ -9,7 +9,7 @@ namespace GameLovers.StatechartMachine.Internal
 	internal class LeaveState : StateInternal, ILeaveState
 	{
 		private readonly IList<Action> _onEnter = new List<Action>();
-		
+
 		/// <summary>
 		/// The transition this leave state hands back to the parent region, set when the state is configured.
 		/// </summary>
@@ -44,18 +44,12 @@ namespace GameLovers.StatechartMachine.Internal
 			{
 				throw new InvalidOperationException($"The leave state {Name} is not pointing to any state");
 			}
-			
+
 			if(LeaveTransition.TargetState.RegionLayer != RegionLayer - 1)
 			{
 				throw new InvalidOperationException($"The leave state {Name} is not pointing to a state in the above region layer");
 			}
 #endif
-		}
-
-		/// <inheritdoc />
-		protected override ITransitionInternal OnTrigger(IStatechartEvent statechartEvent)
-		{
-			return null;
 		}
 
 		/// <inheritdoc />
@@ -80,6 +74,12 @@ namespace GameLovers.StatechartMachine.Internal
 			LeaveTransition = CreateTransition(TransitionKind.Leave);
 
 			return LeaveTransition;
+		}
+
+		/// <inheritdoc />
+		protected override ITransitionInternal OnTrigger(IStatechartEvent statechartEvent)
+		{
+			return null;
 		}
 	}
 }

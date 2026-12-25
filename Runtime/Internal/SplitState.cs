@@ -69,7 +69,7 @@ namespace GameLovers.StatechartMachine.Internal
 					innerState.NestedFactory.FinalState?.EnterSafely(null);
 				}
 			}
-			
+
 			foreach (var action in _onExit)
 			{
 				action();
@@ -87,40 +87,6 @@ namespace GameLovers.StatechartMachine.Internal
 			}
 #endif
 			OnValidate();
-		}
-
-		/// <summary>
-		/// Fails fast in editor and debug builds when the split declares no inner states.
-		/// </summary>
-		protected void OnValidate()
-		{
-#if UNITY_EDITOR || DEBUG
-			if (_innerStatesData.Count == 0)
-			{
-				throw new InvalidOperationException($"This state {Name} doesn't have the nested setup defined correctly");
-			}
-			
-			for (var i = 0; i < _innerStatesData.Count; i++)
-			{
-				foreach(var state in _innerStatesData[i].NestedFactory.States)
-				{
-					state.Validate();
-				}
-			}
-
-			if (_transition.TargetState?.Id == Id)
-			{
-				throw new InvalidOperationException($"The state {Name} is pointing to itself on transition");
-			}
-
-			foreach (var eventTransition in _events)
-			{
-				if (eventTransition.Value.TargetState?.Id == Id)
-				{
-					throw new InvalidOperationException($"The state {Name} with the event {eventTransition.Key.Name} is pointing to itself on transition");
-				}
-			}
-#endif
 		}
 
 		/// <inheritdoc />
@@ -184,13 +150,13 @@ namespace GameLovers.StatechartMachine.Internal
 			foreach (var stateData in data)
 			{
 				var factory = new StateFactory(this, _regions.Count, _stateFactory.RegionLayer + 1, _stateFactory.Data);
-				
+
 				stateData.Setup(factory);
 				if (factory.InitialState == null)
 				{
 					throw new InvalidOperationException($"State {Name}, region {_regions.Count}, is missing its initial state.");
 				}
-				
+
 				_regions.Add(factory);
 				_innerStatesData.Add(new InnerStateData
 				{
@@ -201,35 +167,10 @@ namespace GameLovers.StatechartMachine.Internal
 					ExecuteFinal = stateData.ExecuteFinal
 				});
 			}
-			
+
 			_transition = CreateTransition(TransitionKind.Completion);
 
 			return _transition;
-		}
-
-		/// <inheritdoc />
-		protected override ITransitionInternal OnTrigger(IStatechartEvent statechartEvent)
-		{
-			if(_isPaused && !IsAllCompleted())
-			{
-				return null;
-			}
-
-			var isUnpausing = _isPaused;
-			_isPaused = false;
-
-			if (statechartEvent != null && _events.TryGetValue(statechartEvent, out var transition))
-			{
-				// An action-only event keeps this state active, so its inner waits must keep running.
-				if (transition.TargetState == null)
-				{
-					return transition;
-				}
-
-				return !isUnpausing && DelayForceComplete(statechartEvent) ? null : transition;
-			}
-
-			return ProcessInnerStates(statechartEvent, isUnpausing);
 		}
 
 		/// <summary>
@@ -262,7 +203,7 @@ namespace GameLovers.StatechartMachine.Internal
 
 			return _isPaused;
 		}
-		
+
 		/// <summary>
 		/// Checks if all inner states on hold are already completed
 		/// </summary>
@@ -283,6 +224,65 @@ namespace GameLovers.StatechartMachine.Internal
 			}
 
 			return true;
+		}
+
+		/// <summary>
+		/// Fails fast in editor and debug builds when the split declares no inner states.
+		/// </summary>
+		protected void OnValidate()
+		{
+#if UNITY_EDITOR || DEBUG
+			if (_innerStatesData.Count == 0)
+			{
+				throw new InvalidOperationException($"This state {Name} doesn't have the nested setup defined correctly");
+			}
+
+			for (var i = 0; i < _innerStatesData.Count; i++)
+			{
+				foreach(var state in _innerStatesData[i].NestedFactory.States)
+				{
+					state.Validate();
+				}
+			}
+
+			if (_transition.TargetState?.Id == Id)
+			{
+				throw new InvalidOperationException($"The state {Name} is pointing to itself on transition");
+			}
+
+			foreach (var eventTransition in _events)
+			{
+				if (eventTransition.Value.TargetState?.Id == Id)
+				{
+					throw new InvalidOperationException($"The state {Name} with the event {eventTransition.Key.Name} is pointing to itself on transition");
+				}
+			}
+#endif
+		}
+
+		/// <inheritdoc />
+		protected override ITransitionInternal OnTrigger(IStatechartEvent statechartEvent)
+		{
+			if(_isPaused && !IsAllCompleted())
+			{
+				return null;
+			}
+
+			var isUnpausing = _isPaused;
+			_isPaused = false;
+
+			if (statechartEvent != null && _events.TryGetValue(statechartEvent, out var transition))
+			{
+				// An action-only event keeps this state active, so its inner waits must keep running.
+				if (transition.TargetState == null)
+				{
+					return transition;
+				}
+
+				return !isUnpausing && DelayForceComplete(statechartEvent) ? null : transition;
+			}
+
+			return ProcessInnerStates(statechartEvent, isUnpausing);
 		}
 
 		private ITransitionInternal ProcessInnerStates(IStatechartEvent statechartEvent, bool isUnpausing)

@@ -135,15 +135,6 @@ namespace GameLovers.StatechartMachine.Internal
 			return _transition;
 		}
 
-		private void OnActivityComplete(uint id)
-		{
-			// A completion that arrives after the chart was reset or disposed belongs to an abandoned wait.
-			if (id == _waitingActivity.Id && !_token.IsCancellationRequested)
-			{
-				_stateFactory.Data.StateChartMoveNextCall(null);
-			}
-		}
-
 		/// <inheritdoc />
 		protected override ITransitionInternal OnTrigger(IStatechartEvent statechartEvent)
 		{
@@ -164,6 +155,15 @@ namespace GameLovers.StatechartMachine.Internal
 			}
 
 			return _waitingActivity.IsCompleted ? _transition : null;
+		}
+
+		private void OnActivityComplete(uint id)
+		{
+			// A completion that arrives after the chart was reset or disposed belongs to an abandoned wait.
+			if (id == _waitingActivity.Id && !_token.IsCancellationRequested)
+			{
+				_stateFactory.Data.StateChartMoveNextCall(null);
+			}
 		}
 
 		private void InnerWait()

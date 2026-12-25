@@ -37,12 +37,6 @@ namespace GameLovers.StatechartMachine.Internal
 		}
 
 		/// <inheritdoc />
-		protected override ITransitionInternal OnTrigger(IStatechartEvent statechartEvent)
-		{
-			return null;
-		}
-
-		/// <inheritdoc />
 		public void OnEnter(Action action)
 		{
 			if (action == null)
@@ -51,6 +45,12 @@ namespace GameLovers.StatechartMachine.Internal
 			}
 
 			_onEnter.Add(action);
+		}
+
+		/// <inheritdoc />
+		protected override ITransitionInternal OnTrigger(IStatechartEvent statechartEvent)
+		{
+			return null;
 		}
 	}
 }
