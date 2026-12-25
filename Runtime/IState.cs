@@ -144,7 +144,9 @@ namespace GameLovers.StatechartMachine
 		public Action<IStateFactory> Setup;
 		/// <summary>Runs the active state's exit callbacks when the enclosing state exits.</summary>
 		public bool ExecuteExit;
-		/// <summary>Enters the region's final state on exit if its active state is neither final nor leave.</summary>
+		/// <summary>
+		/// Runs the configured final state's entry callbacks on exit if the active state is neither final nor leave.
+		/// </summary>
 		public bool ExecuteFinal;
 
 		public NestedStateData(Action<IStateFactory> setup, bool executeExit, bool executeFinal)
