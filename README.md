@@ -20,16 +20,18 @@ Use Statechart when a flat FSM cannot express hierarchical behavior, concurrent 
 
 ## Install
 
-Use the 1.0.1 tag after publication. Add UniTask explicitly when installing from Git. Use UniTask 2.5.11 or newer for Unity 6.7.
+Add UniTask explicitly when installing from Git. Use UniTask 2.5.11 or newer for Unity 6.7.
 
 ```json
 {
   "dependencies": {
     "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11",
-    "com.gamelovers.statechart": "https://github.com/CoderGamester/Statechart-HFSM.git#1.0.1"
+    "com.gamelovers.statechart": "https://github.com/CoderGamester/Statechart-HFSM.git#master"
   }
 }
 ```
+
+This example follows the release branch. To pin an exact version, replace `master` with a tag from [GitHub Releases](https://github.com/CoderGamester/Statechart-HFSM/releases).
 
 ## First success
 
@@ -103,7 +105,7 @@ stateDiagram-v2
 
 The constructor rejects a setup without an initial state in every build. Other setup validation (missing targets, self loops, malformed choices, leave depth) runs only in the Editor and in `DEBUG` builds.
 
-The upcoming release also reports the state paths in cycles made entirely of automatic transitions in those builds.
+Statechart 1.0.1 also reports the state paths in cycles made entirely of automatic transitions in those builds.
 Use a wait or an event-driven transition for loops that should pause until further input.
 
 ## Observe a running chart

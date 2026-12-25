@@ -4,6 +4,14 @@ All notable changes to this package will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-25
+
+**Fixed**:
+- Reject nested and parallel child regions without an initial state during chart construction in every build.
+
+**Docs**:
+- The installation example follows the release branch and shows how to pin a specific version.
+
 ## [1.0.1] - 2026-12-24
 
 **Fixed**:
